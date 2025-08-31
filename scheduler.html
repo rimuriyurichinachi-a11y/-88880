@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>試合スケジューラー</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: white;
+      padding: 30px;
+      margin: 0;
+    }
+    h2 {
+      margin-top: 40px;
+    }
+    .step {
+      display: none;
+      margin-bottom: 50px;
+    }
+    .visible {
+      display: block;
+    }
+    label, input, select, textarea {
+      display: block;
+      margin: 10px 0;
+      font-size: 16px;
+    }
+    .button {
+      margin-top: 20px;
+    }
+    .result-box {
+      margin-top: 30px;
+      padding: 20px;
+      border: 1px solid #ccc;
+      background-color: #fafafa;
+    }
+    pre {
+      white-space: pre-wrap;
+      line-height: 1.8;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>試合スケジューラー</h1>
+
+<div id="step1" class="step visible">
+  <h2>Step 1: 競技数の入力</h2>
+  <label>競技の数:</label>
+  <input type="number" id="numEvents">
+  <button class="button" onclick="goToStep(2)">次へ</button>
+</div>
+
+<div id="step2" class="step">
+  <h2>Step 2: 競技名と定員</h2>
+  <div id="eventInputs"></div>
+  <button class="button" onclick="goToStep(3)">次へ</button>
+</div>
+
+<div id="step3" class="step">
+  <h2>Step 3: クラス数の入力</h2>
+  <label>クラス数:</label>
+  <input type="number" id="numClasses">
+  <button class="button" onclick="goToStep(4)">次へ</button>
+</div>
+
+<div id="step4" class="step">
+  <h2>Step 4: 出場選手の入力</h2>
+  <div id="playerInputs"></div>
+  <button class="button" onclick="goToStep(5)">次へ</button>
+</div>
+
+<div id="step5" class="step">
+  <h2>Step 5: 対戦カードの入力</h2>
+  <div id="matchInputs"></div>
+  <button class="button" onclick="goToStep(6)">次へ</button>
+</div>
+
+<div id="step6" class="step">
+  <h2>Step 6: 試合開始時刻の入力</h2>
+  <div id="timeInputs"></div>
+  <button class="button" onclick="generateSchedule()">スケジュール生成</button>
+</div>
+
+<div id="step7" class="step">
+  <h2>Step 7: スケジュール結果</h2>
+  <div class="result-box">
+    <pre id="scheduleOutput">ここにスケジュール結果が表示されます。</pre>
+  </div>
+</div>
+
+<script>
+let currentStep = 1;
+let numEvents = 0;
+let numClasses = 0;
+let eventNames = [];
+
+function goToStep(step) {
+  document.getElementById('step' + currentStep).classList.remove('visible');
+  document.getElementById('step' + step).classList.add('visible');
+  currentStep = step;
+
+  if (step === 2) {
+    numEvents = parseInt(document.getElementById("numEvents").value);
+    let container = document.getElementById("eventInputs");
+    container.innerHTML = "";
+    for (let i = 0; i < numEvents; i++) {
+      container.innerHTML += `
+        <label>競技${i + 1}の名前:</label>
+        <input type="text" id="eventName${i}">
+        <label>定員:</label>
+        <input type="number" id="eventCap${i}">
+      `;
+    }
+  }
+
+  if (step === 4) {
+    numClasses = parseInt(document.getElementById("numClasses").value);
+    let container = document.getElementById("playerInputs");
+    container.innerHTML = "";
+    for (let i = 0; i < numEvents; i++) {
+      let name = document.getElementById("eventName" + i).value;
+      eventNames[i] = name;
+      container.innerHTML += `<h3>${name}</h3>`;
+      for (let c = 1; c <= numClasses; c++) {
+        container.innerHTML += `
+          <label>${c}組の出場者（カンマ区切り）:</label>
+          <input type="text" id="players_${i}_${c}">
+        `;
+      }
+    }
+  }
+
+  if (step === 5) {
+    let container = document.getElementById("matchInputs");
+    container.innerHTML = "";
+    for (let i = 0; i < numEvents; i++) {
+      container.innerHTML += `<h3>${eventNames[i]}</h3>`;
+      for (let m = 0; m < 5; m++) {
+        container.innerHTML += `
+          <label>試合${m + 1}（例: 1-3）:</label>
+          <input type="text" id="match_${i}_${m}">
+        `;
+      }
+    }
+  }
+
+  if (step === 6) {
+    let container = document.getElementById("timeInputs");
+    container.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      container.innerHTML += `
+        <label>時間スロット ${i + 1} の開始時刻（例: 09:00）:</label>
+        <input type="text" id="timeSlot${i}">
+      `;
+    }
+  }
+}
+
+function generateSchedule() {
+  let times = [];
+  for (let i = 0; i < 5; i++) {
+    times.push(document.getElementById("timeSlot" + i).value);
+  }
+
+  let result = "";
+  for (let i = 0; i < numEvents; i++) {
+    result += `【${eventNames[i]}】\n`;
+    for (let m = 0; m < 5; m++) {
+      let match = document.getElementById(`match_${i}_${m}`).value;
+      result += ` ${times[m] || "時刻未設定"} - 試合${m + 1}: ${match}\n`;
+    }
+    result += `\n`;
+  }
+
+  document.getElementById("scheduleOutput").textContent = result;
+  goToStep(7);
+}
+</script>
+
+</body>
+</html>
